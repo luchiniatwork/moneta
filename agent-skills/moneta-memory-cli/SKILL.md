@@ -6,7 +6,7 @@ description: Use the Moneta CLI to recall project knowledge and remember
   when the user expresses preferences or corrections.
 metadata:
   author: moneta
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Moneta Memory (CLI)
@@ -158,6 +158,49 @@ envelope format."
 
 Set `--repo <name>` when a memory is specific to a particular repository in a
 multi-repo project. Omit it when the memory applies to the whole project.
+
+### Resolving the Repository Scope
+
+The `--repo` value identifies the canonical logical source repository, not the
+current filesystem checkout, worktree, workspace, or directory. Never derive
+it directly from `cwd` or from the checkout directory's basename.
+
+Jujutsu workspaces, Git worktrees, clones with custom directory names, and
+nested checkout directories can have different filesystem paths while still
+belonging to the same logical repository; they do not create new repository
+identities. For example, `monorepo-workspaces/other` is a workspace path, and
+`other` identifies a working copy rather than a repository. It must not be
+included in the Moneta repository scope.
+
+Resolve the canonical repository identity in this order:
+
+1. Use an explicit canonical repository name from user instructions, project
+   instructions, or established project configuration.
+2. Use an already-established Moneta repository convention when one is known.
+3. Otherwise, inspect VCS metadata or remotes. In a Jujutsu repository, prefer
+   a read-only command such as `jj git remote list`. Treat the remote repository
+   name as evidence for the logical identity, then normalize it according to
+   the project's established Moneta naming convention. A remote basename is
+   not universally the exact Moneta key.
+4. If the canonical Moneta scope remains uncertain, omit `--repo` from
+   `moneta recall` rather than inventing a scope. Inspect unscoped recall
+   results and their repository metadata, using `--json` when useful. If
+   repository-specific storage is required, ask the user before passing
+   `--repo` to `moneta remember`.
+
+Use the same canonical value for `--repo` in both `moneta recall` and
+`moneta remember`. An invented or workspace-specific scope can:
+
+- hide relevant memories during recall;
+- fragment memories for one repository across multiple scopes; and
+- cause new memories to be stored under the wrong repository identity.
+
+Example:
+
+- Working directory: `.../monorepo-workspaces/other`
+- Upstream/logical repository: `get-theo-ai/monorepo`
+- Correct Moneta scope: `--repo monorepo`
+- Incorrect scopes: `--repo other` and `--repo monorepo-workspaces/other`
 
 ### Agent Identity
 
