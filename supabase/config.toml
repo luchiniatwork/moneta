@@ -376,7 +376,10 @@ deno_version = 2
 # secret_key = "env(SECRET_VALUE)"
 
 [analytics]
-enabled = true
+# Disabled: the CLI's `vector` log shipper mounts the Docker socket and tails the
+# logs of every container on the host, not just this project's. Only Studio's
+# Logs pages need it.
+enabled = false
 port = 54337
 # Configure one of the supported backends: `postgres`, `bigquery`.
 backend = "postgres"
